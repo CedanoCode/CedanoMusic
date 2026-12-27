@@ -1,4 +1,4 @@
-const CACHE = 'cedano-music-v2';
+const CACHE = 'cedano-music-v3';
 const ASSETS = ['./', 'index.html', 'manifest.webmanifest', 'icon.svg'];
 
 self.addEventListener('install', e => {
@@ -21,6 +21,15 @@ self.addEventListener('fetch', e => {
     return;
   }
   if (url.origin === location.origin) {
+    // La página siempre fresca para recibir actualizaciones; caché solo sin conexión.
+    if (e.request.mode === 'navigate' || url.pathname.endsWith('.html') || url.pathname.endsWith('/')) {
+      e.respondWith(fetch(e.request).then(res => {
+        const copy = res.clone();
+        caches.open(CACHE).then(c => c.put('index.html', copy));
+        return res;
+      }).catch(() => caches.match('index.html')));
+      return;
+    }
     e.respondWith(
       caches.match(e.request).then(hit => hit || fetch(e.request).then(res => {
         const copy = res.clone();
