@@ -70,7 +70,10 @@ padding:13px 22px;border-radius:999px;font-weight:700;display:none;z-index:9}
       <option value="linear-gradient(135deg,#111,#444)">Negro / gris</option>
       <option value="linear-gradient(135deg,#f59e0b,#ef4444)">Ámbar / rojo</option>
     </select>
-    <button class="btn" id="addBtn">Añadir recurso</button>
+    <label>Archivo del recurso (transición, overlay, sonido, plantilla…)</label>
+    <input type="file" id="fFile">
+    <p class="sub" id="fileInfo" style="margin-top:6px"></p>
+    <button class="btn" id="addBtn">Subir y publicar recurso</button>
   </div>
   <h2>Recursos publicados</h2>
   <div class="grid" id="adminGrid"></div>
@@ -99,7 +102,12 @@ function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{'&':'&amp
 function toast(m){var t=document.getElementById('toast');t.textContent=m;t.style.display='block';
  setTimeout(function(){t.style.display='none'},2600)}
 function card(it,admin){
- return '<div class="card"><div class="thumb" style="background:'+it.g+'">'+esc(it.name)+'</div>'+
+ var thumb=it.preview
+   ?(it.preview.indexOf('data:video')===0
+     ?'<video src="'+it.preview+'" muted loop playsinline style="width:100%;height:125px;object-fit:cover"></video>'
+     :'<img src="'+it.preview+'" style="width:100%;height:125px;object-fit:cover">')
+   :'<div class="thumb" style="background:'+it.g+'">'+esc(it.name)+'</div>';
+ return '<div class="card">'+thumb+
  '<div class="name">'+esc(it.name)+'</div>'+
  (admin?'<button class="del" data-del="'+items.indexOf(it)+'">Quitar recurso</button>'
        :'<button data-apply="'+esc(it.name)+'">Aplicar en Premiere</button>')+'</div>';
@@ -146,12 +154,29 @@ for(var k=0;k<tabs.length;k++)tabs[k].onclick=function(){
  document.getElementById('view-panel').classList.toggle('active',this.getAttribute('data-view')==='panel');
  document.getElementById('view-admin').classList.toggle('active',this.getAttribute('data-view')==='admin');
  render()};
+var pendingFile=null;
+document.getElementById('fFile').onchange=function(){
+ var f=this.files[0];pendingFile=f||null;
+ document.getElementById('fileInfo').textContent=f?(f.name+' · '+(f.size/1048576).toFixed(1)+' MB'):'';
+ if(f&&!document.getElementById('fName').value)
+   document.getElementById('fName').value=f.name.replace(/\.[^.]+$/,'');
+};
 document.getElementById('addBtn').onclick=function(){
  var name=document.getElementById('fName').value.trim();
  if(!name){toast('Ponle un nombre al recurso');return}
- items.unshift({name:name,cat:document.getElementById('fCat').value,g:document.getElementById('fColor').value});
- save();render();document.getElementById('fName').value='';
- toast('«'+name+'» publicado en el panel de Premiere')};
+ var it={name:name,cat:document.getElementById('fCat').value,g:document.getElementById('fColor').value};
+ if(pendingFile){
+   it.file=pendingFile.name;
+   if(pendingFile.type.indexOf('image/')===0||pendingFile.type.indexOf('video/')===0){
+     var reader=new FileReader();
+     reader.onload=function(){it.preview=reader.result;items.unshift(it);save();render();
+       toast('«'+name+'» subido y publicado en el panel de Premiere')};
+     reader.readAsDataURL(pendingFile);
+   }else{items.unshift(it);save();render();toast('«'+name+'» subido y publicado')}
+ }else{items.unshift(it);save();render();toast('«'+name+'» publicado en el panel de Premiere')}
+ document.getElementById('fName').value='';document.getElementById('fFile').value='';
+ document.getElementById('fileInfo').textContent='';pendingFile=null;
+};
 render();
 fetch('resources.json?ts='+Date.now()).then(function(r){return r.json()}).then(function(web){
   if(Array.isArray(web)&&web.length){items=web;save();render();}
