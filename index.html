@@ -190,7 +190,54 @@
 <script>
 const $ = id => document.getElementById(id);
 const audio = $('audio');
-let tracks = [], publicTracks = [], localTracks = [], index = -1, shuffle = false, repeat = false, showFav = false;
+const BUILTIN_SONGS = [
+  {
+    "title": "Bulin 47 - Tu Ta Rápido (Video Oficial)",
+    "artist": "Cedano Music",
+    "url": "songs/Bulin%2047%20-%20Tu%20Ta%20Ra%CC%81pido%20%28Video%20Oficial%29.m4a"
+  },
+  {
+    "title": "Carin Leon - Primera Cita [Official Video]",
+    "artist": "Cedano Music",
+    "url": "songs/Carin%20Leon%20-%20Primera%20Cita%20%5BOfficial%20Video%5D.m4a"
+  },
+  {
+    "title": "Chimbala, ElAlfaElJefeTV - ME LA SUBE (Video Oficial)",
+    "artist": "Cedano Music",
+    "url": "songs/Chimbala%2C%20ElAlfaElJefeTV%20-%20ME%20LA%20SUBE%20%28Video%20Oficial%29.m4a"
+  },
+  {
+    "title": "Chimbala, Jey One - El Heladero (Video Oficial)",
+    "artist": "Cedano Music",
+    "url": "songs/Chimbala%2C%20Jey%20One%20-%20El%20Heladero%20%28Video%20Oficial%29.m4a"
+  },
+  {
+    "title": "Chimbala, Mestizo Is Back - Palo Ajeno (Video Oficial)",
+    "artist": "Cedano Music",
+    "url": "songs/Chimbala%2C%20Mestizo%20Is%20Back%20-%20Palo%20Ajeno%20%28Video%20Oficial%29.m4a"
+  },
+  {
+    "title": "Don Miguelo - Y Que Fue",
+    "artist": "Cedano Music",
+    "url": "songs/Don%20Miguelo%20-%20Y%20Que%20Fue.m4a"
+  },
+  {
+    "title": "El De Las Rs - Beretta (Lyrics)",
+    "artist": "Cedano Music",
+    "url": "songs/El%20De%20Las%20Rs%20-%20Beretta%20%28Lyrics%29.m4a"
+  },
+  {
+    "title": "Maluma, Carin Leon - Según Quién (Official Video)",
+    "artist": "Cedano Music",
+    "url": "songs/Maluma%2C%20Carin%20Leon%20-%20Segu%CC%81n%20Quie%CC%81n%20%28Official%20Video%29.m4a"
+  },
+  {
+    "title": "Peso Pluma, Grupo Frontera - TULUM (Video Oficial)",
+    "artist": "Cedano Music",
+    "url": "songs/Peso%20Pluma%2C%20Grupo%20Frontera%20-%20TULUM%20%28Video%20Oficial%29.m4a"
+  }
+];
+let tracks = [], publicTracks = BUILTIN_SONGS.slice(), localTracks = [], index = -1, shuffle = false, repeat = false, showFav = false;
 let favs = new Set(JSON.parse(localStorage.getItem('cedano-favs') || '[]'));
 let downloaded = new Map();
 let downloadedTracks = [];
@@ -249,7 +296,7 @@ function mergeTracks() {
 }
 async function load() {
   // 1) Al instante: canciones guardadas en el celular + última lista conocida.
-  try { publicTracks = JSON.parse(localStorage.getItem('cedano-songs-cache') || '[]'); } catch { publicTracks = []; }
+  try { const c = JSON.parse(localStorage.getItem('cedano-songs-cache') || '[]'); if (c.length >= BUILTIN_SONGS.length) publicTracks = c; } catch {}
   await loadLocal();
   mergeTracks();
   // 2) En segundo plano: lista fresca de GitHub, sin bloquear la pantalla.
@@ -626,6 +673,7 @@ $('ytPlay').onclick = () => {
 };
 renderYtSaved();
 
+mergeTracks();
 makeWave('Cedano Music');
 load().then(drawWave);
 </script>
