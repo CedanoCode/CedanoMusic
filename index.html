@@ -78,6 +78,28 @@
     border:1px solid rgba(255,255,255,.6);
     box-shadow:inset 0 1px 0 rgba(255,255,255,.8), 0 14px 30px rgba(48,232,122,.35); }
   #playBtn svg { width:28px; height:28px; }
+  body { padding-bottom:340px; }
+  .player { bottom:calc(96px + env(safe-area-inset-bottom)); }
+  .art img { width:100%; height:100%; object-fit:cover; border-radius:16px; display:block; }
+  .tabbar { position:fixed; left:12px; right:12px; bottom:calc(12px + env(safe-area-inset-bottom)); z-index:11;
+    display:flex; justify-content:space-around; padding:10px 6px; border-radius:28px;
+    background:rgba(22,28,24,.55); border:1px solid var(--stroke);
+    backdrop-filter:blur(30px) saturate(200%); -webkit-backdrop-filter:blur(30px) saturate(200%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.38), 0 24px 50px rgba(0,0,0,.5); }
+  .tab { background:none; border:0; color:var(--muted); font-size:11px; font-weight:600; cursor:pointer;
+    display:flex; flex-direction:column; align-items:center; gap:3px; padding:4px 10px; border-radius:18px; }
+  .tab svg { width:24px; height:24px; }
+  .tab.active { color:var(--accent); }
+  .view { display:none; }
+  .view.active { display:block; }
+  .card { margin:12px 16px 0; padding:16px; border-radius:22px; }
+  .card h2 { font-size:19px; margin-bottom:8px; }
+  .swatches { display:flex; gap:12px; margin-top:10px; }
+  .swatch { width:44px; height:44px; border-radius:50%; border:2px solid rgba(255,255,255,.5); cursor:pointer; }
+  .rowbtn { width:100%; padding:14px; margin-top:10px; border-radius:999px; border:1px solid var(--stroke);
+    background:var(--glass); color:var(--text); font-size:15px; font-weight:650; cursor:pointer; }
+  .pl { display:flex; align-items:center; gap:14px; padding:14px; border-radius:20px; margin:0 12px 8px; cursor:pointer;
+    background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.10); }
 </style>
 </head>
 <body>
@@ -89,6 +111,7 @@
 <div class="install" id="installTip" hidden>
   <b>Instálala en tu iPhone:</b> abre esta página en Safari, toca <b>Compartir</b> y luego <b>Añadir a pantalla de inicio</b>.
 </div>
+<section class="view active" id="view-home">
 <div class="search"><button class="chip" id="addBtn" style="width:100%;padding:13px;background:var(--accent);color:#000">＋ Añadir mis canciones</button><input type="file" id="fileInput" accept="audio/*" multiple hidden></div>
 <div class="search"><input id="search" type="search" placeholder="Buscar canciones o artistas"></div>
 <p class="sub" id="counter" style="padding:4px 20px 0"></p>
@@ -103,8 +126,39 @@
   <button class="chip" id="chipNoDl">No descargadas</button>
   <button class="chip" id="chipShuffle">Aleatorio</button>
 </div>
+<div style="padding:10px 16px 0"><button class="chip" id="dlAllBtn" style="width:100%;padding:13px">Descargar todas las canciones</button></div>
 <main id="list"></main>
+</section>
+<section class="view" id="view-playlists">
+  <div class="card glass"><h2>Mis listas</h2>
+  <p class="sub">Crea listas y añade canciones con el botón + de cada canción.</p>
+  <button class="rowbtn" id="newPlBtn">＋ Nueva lista</button></div>
+  <div id="plList" style="margin-top:12px"></div>
+  <main id="plTracks"></main>
+</section>
+<section class="view" id="view-custom">
+  <div class="card glass"><h2>Personalizar</h2>
+  <p class="sub">Color principal del reproductor</p>
+  <div class="swatches" id="swatches"></div>
+  <p class="sub" style="margin-top:16px">Cristal del reproductor</p>
+  <input type="range" id="glassRange" min="25" max="85" value="52" style="width:100%;margin-top:10px;accent-color:var(--accent)">
+  </div>
+</section>
+<section class="view" id="view-settings">
+  <div class="card glass"><h2>Ajustes</h2>
+  <p class="sub" id="storageInfo"></p>
+  <button class="rowbtn" id="dlAllBtn2">Descargar todas las canciones</button>
+  <button class="rowbtn" id="clearDlBtn">Borrar descargas sin internet</button>
+  <button class="rowbtn" id="updateBtn2">⟳ Actualizar app</button>
+  </div>
+</section>
 
+<nav class="tabbar">
+  <button class="tab active" data-view="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>Inicio</button>
+  <button class="tab" data-view="playlists"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 6h13M4 12h13M4 18h7"/><path d="m16 15 6 3-6 3z" fill="currentColor" stroke="none"/></svg>Listas</button>
+  <button class="tab" data-view="custom"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><circle cx="8.5" cy="10" r="1" fill="currentColor"/><circle cx="12" cy="7.5" r="1" fill="currentColor"/><circle cx="15.5" cy="10" r="1" fill="currentColor"/><path d="M12 21c4 0 9-2.7 9-7"/></svg>Personalizar</button>
+  <button class="tab" data-view="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.5-2-3.4-2.3 1a7 7 0 0 0-2-1.2L14.2 3h-4l-.4 2.7a7 7 0 0 0-2 1.2l-2.3-1-2 3.4 2 1.5A7 7 0 0 0 5 12c0 .4 0 .8.1 1.2l-2 1.5 2 3.4 2.3-1a7 7 0 0 0 2 1.2l.4 2.7h4l.4-2.7a7 7 0 0 0 2-1.2l2.3 1 2-3.4-2-1.5c.1-.4.1-.8.1-1.2z"/></svg>Ajustes</button>
+</nav>
 <div class="player">
   <div class="now">
     <div class="title" id="nowTitle">Elige una canción</div>
@@ -249,15 +303,16 @@ function render() {
   $('list').innerHTML = list.map(t => {
     const i = tracks.indexOf(t);
     return `<div class="track ${i === index ? 'playing' : ''}" data-i="${i}">
-      <div class="art"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></div>
+      <div class="art">${t.cover ? `<img src="${t.cover}" alt="" loading="lazy">` : '<svg viewBox="0 0 24 24" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>'}</div>
       <div class="meta"><div class="title">${esc(t.title)}</div>
       <div class="artist">${esc(t.artist || 'Artista desconocido')} · ${esc(t.genre)}</div></div>
+      <button class="fav" data-add="${i}" title="Añadir a lista"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
       <button class="fav" data-dl="${i}" title="Descargar sin internet">${downloaded.has(t.url) || t.localId ? '<svg viewBox="0 0 24 24" fill="none" stroke="#30e87a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>' : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 21h16"/></svg>'}</button>
       <button class="fav ${favs.has(t.url) ? 'on' : ''}" data-fav="${i}">'<svg viewBox="0 0 24 24" fill="' + (favs.has(t.url) ? 'currentColor' : 'none') + '" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M12 20.5C7 16.5 3.5 13.2 3.5 9.3A4.6 4.6 0 0 1 8.1 4.7c1.6 0 3 .8 3.9 2a4.9 4.9 0 0 1 3.9-2 4.6 4.6 0 0 1 4.6 4.6c0 3.9-3.5 7.2-8.5 11.2z"/></svg>'</button>
     </div>`;
   }).join('');
   document.querySelectorAll('.track').forEach(el =>
-    el.addEventListener('click', e => { if (!e.target.dataset.fav && !e.target.dataset.dl) play(+el.dataset.i); }));
+    el.addEventListener('click', e => { if (!e.target.closest('[data-fav],[data-dl],[data-add]')) play(+el.dataset.i); }));
   document.querySelectorAll('[data-dl]').forEach(el =>
     el.addEventListener('click', async () => {
       const t = tracks[+el.dataset.dl];
@@ -351,7 +406,7 @@ function drawWave() {
   bars.forEach((v, i) => {
     const bh = Math.max(4, v * (h - 6));
     const x = i * (bw + gap), y = (h - bh) / 2;
-    ctx.fillStyle = (i / bars.length) <= prog ? '#30e87a' : 'rgba(255,255,255,.28)';
+    ctx.fillStyle = (i / bars.length) <= prog ? accent : 'rgba(255,255,255,.28)';
     ctx.beginPath();
     ctx.roundRect(x, y, bw, bh, bw / 2);
     ctx.fill();
@@ -401,6 +456,139 @@ $('updateBtn').onclick = async () => {
   } catch {}
   location.replace(location.pathname + '?v=' + Date.now());
 };
+
+// ---- Secciones ----
+document.querySelectorAll('.tab').forEach(tab => tab.onclick = () => {
+  document.querySelectorAll('.tab').forEach(x => x.classList.toggle('active', x === tab));
+  document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === 'view-' + tab.dataset.view));
+  if (tab.dataset.view === 'playlists') renderPlaylists();
+  if (tab.dataset.view === 'settings') $('storageInfo').textContent =
+    tracks.length + ' canciones · ' + downloaded.size + ' descargadas sin internet · ' + favs.size + ' favoritos';
+  drawWave();
+});
+
+// ---- Listas propias ----
+let playlists = JSON.parse(localStorage.getItem('cedano-playlists') || '[]');
+const savePlaylists = () => localStorage.setItem('cedano-playlists', JSON.stringify(playlists));
+let openPl = -1;
+$('newPlBtn').onclick = () => {
+  const name = prompt('Nombre de la lista');
+  if (!name) return;
+  playlists.push({ name, urls: [] }); savePlaylists(); renderPlaylists();
+};
+function renderPlaylists() {
+  $('plList').innerHTML = playlists.length ? playlists.map((pl, i) =>
+    `<div class="pl" data-pl="${i}"><div class="art"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.9" stroke-linecap="round"><path d="M4 6h13M4 12h13M4 18h7"/></svg></div>
+     <div class="meta"><div class="title">${esc(pl.name)}</div><div class="artist">${pl.urls.length} canciones</div></div>
+     <button class="fav" data-delpl="${i}">✕</button></div>`).join('')
+    : '<div class="empty">Aún no tienes listas.<br>Crea la primera arriba.</div>';
+  document.querySelectorAll('[data-pl]').forEach(el => el.onclick = e => {
+    if (e.target.dataset.delpl !== undefined) return;
+    openPl = +el.dataset.pl; renderPlTracks();
+  });
+  document.querySelectorAll('[data-delpl]').forEach(el => el.onclick = () => {
+    if (confirm('¿Borrar esta lista?')) { playlists.splice(+el.dataset.delpl, 1); savePlaylists(); openPl = -1; $('plTracks').innerHTML=''; renderPlaylists(); }
+  });
+}
+function renderPlTracks() {
+  const pl = playlists[openPl]; if (!pl) return;
+  const list = pl.urls.map(u => tracks.find(t => t.url === u)).filter(Boolean);
+  $('plTracks').innerHTML = '<p class="sub" style="padding:6px 20px">' + esc(pl.name) + '</p>' +
+    (list.length ? list.map(t => {
+      const i = tracks.indexOf(t);
+      return `<div class="track ${i === index ? 'playing' : ''}" data-play="${i}">
+        <div class="art">${t.cover ? `<img src="${t.cover}" alt="">` : ''}</div>
+        <div class="meta"><div class="title">${esc(t.title)}</div><div class="artist">${esc(t.artist||'')}</div></div></div>`;
+    }).join('') : '<div class="empty">Lista vacía. Añade canciones con + desde Inicio.</div>');
+  document.querySelectorAll('[data-play]').forEach(el => el.onclick = () => play(+el.dataset.play));
+}
+document.addEventListener('click', e => {
+  const btn = e.target.closest('[data-add]'); if (!btn) return;
+  const t = tracks[+btn.dataset.add];
+  if (!playlists.length) {
+    const name = prompt('Crea tu primera lista. Nombre:');
+    if (!name) return;
+    playlists.push({ name, urls: [] });
+  }
+  const names = playlists.map((pl, i) => (i + 1) + '. ' + pl.name).join('\n');
+  const pick = prompt('Añadir a qué lista?\n' + names, '1');
+  const pl = playlists[parseInt(pick) - 1];
+  if (!pl) return;
+  if (!pl.urls.includes(t.url)) pl.urls.push(t.url);
+  savePlaylists();
+  btn.style.color = 'var(--accent)';
+});
+
+// ---- Descargar todas ----
+async function downloadAll(btn) {
+  const pending = tracks.filter(t => !t.localId && !downloaded.has(t.url));
+  if (!pending.length) { btn.textContent = 'Todas descargadas ✓'; return; }
+  let done = 0;
+  for (const t of pending) {
+    btn.textContent = 'Descargando ' + (++done) + ' de ' + pending.length + '…';
+    try {
+      const blob = await (await fetch(t.url)).blob();
+      await idb('readwrite', st => st.put({ id: 'dl-' + t.url, title: t.title, artist: t.artist, genre: t.genre, url: t.url, blob }));
+      downloaded.set(t.url, URL.createObjectURL(blob));
+    } catch {}
+    render();
+  }
+  btn.textContent = 'Todas descargadas ✓';
+}
+$('dlAllBtn').onclick = e => downloadAll(e.currentTarget);
+$('dlAllBtn2').onclick = e => downloadAll(e.currentTarget);
+$('clearDlBtn').onclick = async () => {
+  if (!confirm('¿Borrar todas las descargas sin internet?')) return;
+  const all = await idb('readonly', st => st.getAll()) || [];
+  for (const t of all.filter(x => String(x.id).startsWith('dl-')))
+    await idb('readwrite', st => st.delete(t.id));
+  downloaded.clear(); downloadedTracks = []; mergeTracks();
+};
+$('updateBtn2').onclick = () => $('updateBtn').click();
+
+// ---- Portadas reales (iTunes) ----
+let covers = JSON.parse(localStorage.getItem('cedano-covers') || '{}');
+async function loadCovers() {
+  for (const t of tracks) {
+    if (t.cover || !t.artist || t.artist === 'Cedano Music' || t.artist === 'Mi biblioteca') continue;
+    const key = (t.artist + ' ' + t.title).toLowerCase();
+    if (covers[key]) { t.cover = covers[key]; continue; }
+    try {
+      const r = await fetch('https://itunes.apple.com/search?media=music&limit=1&term=' + encodeURIComponent(t.artist + ' ' + t.title));
+      const d = await r.json();
+      const art = d.results && d.results[0] && d.results[0].artworkUrl100;
+      if (art) { t.cover = art.replace('100x100', '300x300'); covers[key] = t.cover; }
+    } catch {}
+  }
+  localStorage.setItem('cedano-covers', JSON.stringify(covers));
+  render();
+}
+const _merge = mergeTracks;
+mergeTracks = function() { _merge(); loadCovers(); };
+
+// ---- Personalizar ----
+const ACCENTS = ['#30e87a','#00b4ff','#ff5e8a','#b06bff','#ffb020','#ff4d4d'];
+let accent = localStorage.getItem('cedano-accent') || ACCENTS[0];
+function applyAccent(c) {
+  accent = c;
+  document.documentElement.style.setProperty('--accent', c);
+  localStorage.setItem('cedano-accent', c);
+  drawWave();
+}
+$('swatches').innerHTML = ACCENTS.map(c =>
+  `<button class="swatch" data-c="${c}" style="background:${c}" aria-label="Color"></button>`).join('');
+document.querySelectorAll('.swatch').forEach(b => b.onclick = () => applyAccent(b.dataset.c));
+applyAccent(accent);
+const glassRange = $('glassRange');
+glassRange.value = localStorage.getItem('cedano-glass') || 52;
+function applyGlass(v) {
+  document.querySelector('.player').style.background = `rgba(22,28,24,${v/100})`;
+  document.querySelector('.tabbar').style.background = `rgba(22,28,24,${v/100})`;
+  localStorage.setItem('cedano-glass', v);
+}
+glassRange.oninput = () => applyGlass(glassRange.value);
+applyGlass(glassRange.value);
+
 makeWave('Cedano Music');
 load().then(drawWave);
 </script>
