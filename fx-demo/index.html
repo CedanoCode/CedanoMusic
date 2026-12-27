@@ -104,7 +104,7 @@ var SEED=[
 var items;
 try{items=JSON.parse(localStorage.getItem('cedano-fx-items'))||SEED.slice()}catch(e){items=SEED.slice()}
 var current='home';
-function save(){localStorage.setItem('cedano-fx-items',JSON.stringify(items))}
+function save(){localStorage.setItem('cedano-fx-items',JSON.stringify(items));localStorage.setItem('cedano-fx-edited','1')}
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function toast(m){var t=document.getElementById('toast');t.textContent=m;t.style.display='block';
  setTimeout(function(){t.style.display='none'},2600)}
@@ -194,7 +194,9 @@ document.getElementById('importFile').onchange=function(){
  f.text().then(function(t){var d=JSON.parse(t);
    if(Array.isArray(d)){items=d;save();render();toast('Lista importada: '+d.length+' recursos')}})};
 render();
+if(!localStorage.getItem('cedano-fx-edited')){
 fetch('resources.json?ts='+Date.now()).then(function(r){return r.json()}).then(function(web){
-  if(Array.isArray(web)&&web.length){items=web;save();render();}
+  if(Array.isArray(web)&&web.length){items=web;localStorage.setItem('cedano-fx-items',JSON.stringify(items));render();}
 }).catch(function(){});
+}
 </script></body></html>
