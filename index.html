@@ -121,6 +121,22 @@ async function load() {
     const r = await fetch('songs.json', { cache: 'no-cache' });
     publicTracks = await r.json();
   } catch { publicTracks = []; }
+  // Canciones subidas a la carpeta songs del repositorio: aparecen en todos los dispositivos.
+  try {
+    const r = await fetch('https://api.github.com/repos/CedanoCode/CedanoMusic/contents/songs', { cache: 'no-cache' });
+    if (r.ok) {
+      const files = await r.json();
+      const fromRepo = files
+        .filter(f => /\.(mp3|m4a|wav|ogg)$/i.test(f.name))
+        .map(f => ({
+          title: f.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' '),
+          artist: 'Cedano Music',
+          url: 'songs/' + encodeURIComponent(f.name)
+        }));
+      const seen = new Set(publicTracks.map(t => t.url));
+      publicTracks = [...publicTracks, ...fromRepo.filter(t => !seen.has(t.url))];
+    }
+  } catch {}
   await loadLocal();
   tracks = [...localTracks, ...publicTracks];
   render();
