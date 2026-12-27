@@ -104,9 +104,8 @@
 </head>
 <body>
 <header>
-  <h1>Cedano <span>Music</span></h1>
+  <h1 id="logoBtn" title="Toca para actualizar" style="cursor:pointer">Cedano <span>Music</span></h1>
   <p class="sub">Tu música, donde quieras</p>
-  <button class="chip" id="updateBtn" style="margin-top:12px;background:var(--accent);color:#000">⟳ Actualizar app</button>
 </header>
 <div class="install" id="installTip" hidden>
   <b>Instálala en tu iPhone:</b> abre esta página en Safari, toca <b>Compartir</b> y luego <b>Añadir a pantalla de inicio</b>.
@@ -442,8 +441,7 @@ if ('serviceWorker' in navigator) {
     if (!reloaded) { reloaded = true; location.reload(); }
   });
 }
-$('updateBtn').onclick = async () => {
-  $('updateBtn').textContent = 'Actualizando…';
+async function updateApp() {
   try {
     if ('caches' in window) {
       const keys = await caches.keys();
@@ -455,7 +453,8 @@ $('updateBtn').onclick = async () => {
     }
   } catch {}
   location.replace(location.pathname + '?v=' + Date.now());
-};
+}
+$('logoBtn').onclick = updateApp;
 
 // ---- Secciones ----
 document.querySelectorAll('.tab').forEach(tab => tab.onclick = () => {
@@ -544,7 +543,7 @@ $('clearDlBtn').onclick = async () => {
     await idb('readwrite', st => st.delete(t.id));
   downloaded.clear(); downloadedTracks = []; mergeTracks();
 };
-$('updateBtn2').onclick = () => $('updateBtn').click();
+$('updateBtn2').onclick = () => updateApp();
 
 // ---- Portadas reales (iTunes) ----
 let covers = JSON.parse(localStorage.getItem('cedano-covers') || '{}');
