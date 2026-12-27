@@ -75,6 +75,13 @@ padding:13px 22px;border-radius:999px;font-weight:700;display:none;z-index:9}
     <p class="sub" id="fileInfo" style="margin-top:6px"></p>
     <button class="btn" id="addBtn">Subir y publicar recurso</button>
   </div>
+  <h2>Publicar en la web</h2>
+  <div class="form">
+    <p class="sub">Exporta tu lista y súbela a GitHub como <b>resources.json</b> en la carpeta fx-demo. La extensión de Premiere la cargará sola.</p>
+    <button class="btn" id="exportBtn">Exportar resources.json</button>
+    <label>Importar lista existente</label>
+    <input type="file" id="importFile" accept="application/json">
+  </div>
   <h2>Recursos publicados</h2>
   <div class="grid" id="adminGrid"></div>
 </main></section>
@@ -177,6 +184,15 @@ document.getElementById('addBtn').onclick=function(){
  document.getElementById('fName').value='';document.getElementById('fFile').value='';
  document.getElementById('fileInfo').textContent='';pendingFile=null;
 };
+document.getElementById('exportBtn').onclick=function(){
+ var clean=items.map(function(it){return{cat:it.cat,name:it.name,g:it.g,file:it.file||''}});
+ var a=document.createElement('a');
+ a.href=URL.createObjectURL(new Blob([JSON.stringify(clean,null,1)],{type:'application/json'}));
+ a.download='resources.json';a.click();toast('resources.json exportado')};
+document.getElementById('importFile').onchange=function(){
+ var f=this.files[0];if(!f)return;
+ f.text().then(function(t){var d=JSON.parse(t);
+   if(Array.isArray(d)){items=d;save();render();toast('Lista importada: '+d.length+' recursos')}})};
 render();
 fetch('resources.json?ts='+Date.now()).then(function(r){return r.json()}).then(function(web){
   if(Array.isArray(web)&&web.length){items=web;save();render();}
