@@ -194,16 +194,9 @@ async function load() {
   try {
     const ctl = new AbortController();
     setTimeout(() => ctl.abort(), 8000);
-    const r = await fetch('https://api.github.com/repos/CedanoCode/CedanoMusic/contents/songs', { cache: 'no-cache', signal: ctl.signal });
+    const r = await fetch('songs.json', { cache: 'no-cache', signal: ctl.signal });
     if (r.ok) {
-      const files = await r.json();
-      publicTracks = files
-        .filter(f => /\.(mp3|m4a|wav|ogg)$/i.test(f.name))
-        .map(f => ({
-          title: f.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' '),
-          artist: 'Cedano Music',
-          url: 'songs/' + encodeURIComponent(f.name)
-        }));
+      publicTracks = await r.json();
       localStorage.setItem('cedano-songs-cache', JSON.stringify(publicTracks));
       mergeTracks();
     }
