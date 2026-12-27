@@ -99,7 +99,8 @@
 <div class="chips">
   <button class="chip active" id="chipAll">Todas</button>
   <button class="chip" id="chipFav">Favoritos</button>
-  <button class="chip" id="chipDl">Sin internet</button>
+  <button class="chip" id="chipDl">Descargadas</button>
+  <button class="chip" id="chipNoDl">No descargadas</button>
   <button class="chip" id="chipShuffle">Aleatorio</button>
 </div>
 <main id="list"></main>
@@ -229,6 +230,7 @@ function visible() {
   return tracks.filter(t =>
     (!showFav || favs.has(t.url)) &&
     (!showDl || downloaded.has(t.url) || t.localId) &&
+    (!showNoDl || (!downloaded.has(t.url) && !t.localId)) &&
     (!a || (t.artist || 'Artista desconocido') === a) &&
     (!g || t.genre === g) &&
     (!q || (t.title + ' ' + (t.artist||'') + ' ' + t.genre).toLowerCase().includes(q)));
@@ -311,10 +313,11 @@ $('prevBtn').onclick = () => audio.currentTime > 3 ? audio.currentTime = 0 : ste
 $('shuffleBtn').onclick = e => { shuffle = !shuffle; e.currentTarget.classList.toggle('on', shuffle); };
 $('repeatBtn').onclick = e => { repeat = !repeat; audio.loop = repeat; e.currentTarget.classList.toggle('on', repeat); };
 $('search').oninput = render;
-$('chipDl').onclick = () => { showDl = true; showFav = false; $('chipDl').classList.add('active'); $('chipAll').classList.remove('active'); $('chipFav').classList.remove('active'); render(); };
+$('chipDl').onclick = () => { showDl = true; showNoDl = false; showFav = false; $('chipDl').classList.add('active'); $('chipNoDl').classList.remove('active'); $('chipAll').classList.remove('active'); $('chipFav').classList.remove('active'); render(); };
+$('chipNoDl').onclick = () => { showNoDl = true; showDl = false; showFav = false; $('chipNoDl').classList.add('active'); $('chipDl').classList.remove('active'); $('chipAll').classList.remove('active'); $('chipFav').classList.remove('active'); render(); };
 $('chipShuffle').onclick = () => { if (tracks.length) play(Math.floor(Math.random() * tracks.length)); };
-$('chipAll').onclick = () => { showFav = false; showDl = false; $('chipDl').classList.remove('active'); $('chipAll').classList.add('active'); $('chipFav').classList.remove('active'); render(); };
-$('chipFav').onclick = () => { showFav = true; showDl = false; $('chipDl').classList.remove('active'); $('chipFav').classList.add('active'); $('chipAll').classList.remove('active'); render(); };
+$('chipAll').onclick = () => { showFav = false; showDl = false; showNoDl = false; $('chipDl').classList.remove('active'); $('chipNoDl').classList.remove('active'); $('chipAll').classList.add('active'); $('chipFav').classList.remove('active'); render(); };
+$('chipFav').onclick = () => { showFav = true; showDl = false; showNoDl = false; $('chipDl').classList.remove('active'); $('chipNoDl').classList.remove('active'); $('chipFav').classList.add('active'); $('chipAll').classList.remove('active'); render(); };
 
 audio.onplay = () => $('playBtn').innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>';
 audio.onpause = () => $('playBtn').innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg>';
