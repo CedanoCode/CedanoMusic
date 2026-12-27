@@ -61,6 +61,11 @@
 </div>
 <div class="search"><button class="chip" id="addBtn" style="width:100%;padding:13px;background:var(--accent);color:#000">＋ Añadir mis canciones</button><input type="file" id="fileInput" accept="audio/*" multiple hidden></div>
 <div class="search"><input id="search" type="search" placeholder="Buscar canciones o artistas"></div>
+<p class="sub" id="counter" style="padding:4px 20px 0"></p>
+<div style="display:flex;gap:8px;padding:10px 20px 0">
+  <select id="artistFilter" style="flex:1;padding:11px;border-radius:999px;border:0;background:var(--surface2);color:var(--text);font-size:15px"></select>
+  <select id="genreFilter" style="flex:1;padding:11px;border-radius:999px;border:0;background:var(--surface2);color:var(--text);font-size:15px"></select>
+</div>
 <div class="chips">
   <button class="chip active" id="chipAll">Todas</button>
   <button class="chip" id="chipFav">Favoritos</button>
@@ -92,6 +97,25 @@ const $ = id => document.getElementById(id);
 const audio = $('audio');
 let tracks = [], publicTracks = [], localTracks = [], index = -1, shuffle = false, repeat = false, showFav = false;
 let favs = new Set(JSON.parse(localStorage.getItem('cedano-favs') || '[]'));
+let downloaded = new Map();
+const GENRES = ['Dembow','Reguetón','Bachata','Salsa','Merengue','Afrobeat','Pop','Electrónica','Instrumental','Sin género'];
+function guessGenre(t) {
+  const x = (t.title + ' ' + (t.artist||'')).toLowerCase();
+  if (/bachata/.test(x)) return 'Bachata';
+  if (/salsa/.test(x)) return 'Salsa';
+  if (/merengue/.test(x)) return 'Merengue';
+  if (/afro|amapiano/.test(x)) return 'Afrobeat';
+  if (/bulin|chimbala|alfa|don miguelo|dembow|jey one|mestizo/.test(x)) return 'Dembow';
+  if (/bad bunny|ozuna|balvin|rauw|myke|nicky|quevedo|reguet/.test(x)) return 'Reguetón';
+  if (/instrumental|piano|reel|caribe|beach|sunset|driftwood/.test(x)) return 'Instrumental';
+  return 'Sin género';
+}
+function parseArtist(t) {
+  if (t.artist && t.artist !== 'Cedano Music' && t.artist !== 'Mi biblioteca') return t;
+  const m = t.title.match(/^(.+?)\s+-\s+(.+)$/);
+  if (m) return { ...t, artist: m[1].trim(), title: m[2].trim() };
+  return t;
+}
 
 const fmt = s => isFinite(s) ? Math.floor(s/60) + ':' + String(Math.floor(s%60)).padStart(2,'0') : '0:00';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -114,7 +138,8 @@ async function idb(mode, fn) {
 async function loadLocal() {
   try {
     const all = await idb('readonly', st => st.getAll()) || [];
-    localTracks = all.map(t => ({ title: t.title, artist: 'Mi biblioteca', url: URL.createObjectURL(t.blob), localId: t.id }));
+    downloaded = new Map(all.filter(t => String(t.id).startsWith('dl-')).map(t => [String(t.id).slice(3), URL.createObjectURL(t.blob)]));
+    localTracks = all.filter(t => !String(t.id).startsWith('dl-')).map(t => ({ title: t.title, artist: 'Mi biblioteca', url: URL.createObjectURL(t.blob), localId: t.id }));
   } catch { localTracks = []; }
 }
 async function load() {
@@ -139,9 +164,20 @@ async function load() {
     }
   } catch {}
   await loadLocal();
-  tracks = [...localTracks, ...publicTracks];
+  tracks = [...localTracks, ...publicTracks].map(t => { t = parseArtist(t); t.genre = t.genre || guessGenre(t); return t; });
+  buildFilters();
   render();
 }
+function buildFilters() {
+  const artists = [...new Set(tracks.map(t => t.artist || 'Artista desconocido'))].sort();
+  const genres = [...new Set(tracks.map(t => t.genre))].sort();
+  const keepA = $('artistFilter').value, keepG = $('genreFilter').value;
+  $('artistFilter').innerHTML = '<option value="">Todos los artistas</option>' + artists.map(a => `<option>${esc(a)}</option>`).join('');
+  $('genreFilter').innerHTML = '<option value="">Todos los géneros</option>' + genres.map(g => `<option>${esc(g)}</option>`).join('');
+  $('artistFilter').value = keepA; $('genreFilter').value = keepG;
+}
+$('artistFilter').onchange = render;
+$('genreFilter').onchange = render;
 $('addBtn').onclick = () => $('fileInput').click();
 $('fileInput').onchange = async e => {
   for (const file of e.target.files) {
@@ -150,19 +186,26 @@ $('fileInput').onchange = async e => {
   }
   e.target.value = '';
   await loadLocal();
-  tracks = [...localTracks, ...publicTracks];
+  tracks = [...localTracks, ...publicTracks].map(t => { t = parseArtist(t); t.genre = t.genre || guessGenre(t); return t; });
+  buildFilters();
   render();
 };
 
 function visible() {
   const q = $('search').value.trim().toLowerCase();
+  const a = $('artistFilter').value, g = $('genreFilter').value;
   return tracks.filter(t =>
     (!showFav || favs.has(t.url)) &&
-    (!q || (t.title + ' ' + (t.artist||'')).toLowerCase().includes(q)));
+    (!a || (t.artist || 'Artista desconocido') === a) &&
+    (!g || t.genre === g) &&
+    (!q || (t.title + ' ' + (t.artist||'') + ' ' + t.genre).toLowerCase().includes(q)));
 }
 
 function render() {
   const list = visible();
+  $('counter').textContent = tracks.length + (tracks.length === 1 ? ' canción' : ' canciones') +
+    (list.length !== tracks.length ? ' · mostrando ' + list.length : '') +
+    ' · ' + downloaded.size + ' sin internet';
   if (!list.length) {
     $('list').innerHTML = '<div class="empty">🎵<br><br>' +
       (tracks.length ? 'No hay canciones que coincidan.' : 'Todavía no hay canciones cargadas.<br>Pronto estará tu música aquí.') +
@@ -174,12 +217,25 @@ function render() {
     return `<div class="track ${i === index ? 'playing' : ''}" data-i="${i}">
       <div class="art">🎵</div>
       <div class="meta"><div class="title">${esc(t.title)}</div>
-      <div class="artist">${esc(t.artist || 'Artista desconocido')}</div></div>
+      <div class="artist">${esc(t.artist || 'Artista desconocido')} · ${esc(t.genre)}</div></div>
+      <button class="fav" data-dl="${i}" title="Descargar sin internet">${downloaded.has(t.url) || t.localId ? '✓' : '⬇'}</button>
       <button class="fav ${favs.has(t.url) ? 'on' : ''}" data-fav="${i}">${favs.has(t.url) ? '♥' : '♡'}</button>
     </div>`;
   }).join('');
   document.querySelectorAll('.track').forEach(el =>
-    el.addEventListener('click', e => { if (!e.target.dataset.fav) play(+el.dataset.i); }));
+    el.addEventListener('click', e => { if (!e.target.dataset.fav && !e.target.dataset.dl) play(+el.dataset.i); }));
+  document.querySelectorAll('[data-dl]').forEach(el =>
+    el.addEventListener('click', async () => {
+      const t = tracks[+el.dataset.dl];
+      if (downloaded.has(t.url) || t.localId) return;
+      el.textContent = '…';
+      try {
+        const blob = await (await fetch(t.url)).blob();
+        await idb('readwrite', st => st.put({ id: 'dl-' + t.url, title: t.title, blob }));
+        downloaded.set(t.url, URL.createObjectURL(blob));
+        render();
+      } catch { el.textContent = '⬇'; alert('No se pudo descargar. Revisa tu conexión.'); }
+    }));
   document.querySelectorAll('[data-fav]').forEach(el =>
     el.addEventListener('click', () => {
       const url = tracks[+el.dataset.fav].url;
@@ -193,7 +249,7 @@ function play(i) {
   if (i < 0 || i >= tracks.length) return;
   index = i;
   const t = tracks[i];
-  audio.src = t.url;
+  audio.src = downloaded.get(t.url) || t.url;
   audio.play().catch(() => {});
   $('nowTitle').textContent = t.title;
   $('nowArtist').textContent = t.artist || 'Artista desconocido';
