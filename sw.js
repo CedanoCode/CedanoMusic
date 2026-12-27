@@ -1,4 +1,4 @@
-const CACHE = 'cedano-music-v9';
+const CACHE = 'cedano-music-v10';
 const ASSETS = ['./', 'index.html', 'manifest.webmanifest', 'icon.svg', 'songs.json'];
 
 self.addEventListener('install', e => {
