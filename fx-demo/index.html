@@ -116,7 +116,7 @@ function save(){localStorage.setItem('cedano-fx-items',JSON.stringify(items));lo
 var SB_URL='https://gqkdpibiftdlclcwmrrn.supabase.co';
 function publishAuto(){
  var key=localStorage.getItem('cedano-fx-key');if(!key)return;
- var clean=items.map(function(it){return{cat:it.cat,name:it.name,g:it.g,file:it.file||''}});
+ var clean=items.map(function(it){return{cat:it.cat,name:it.name,g:it.g,file:it.file||'',url:it.url||''}});
  fetch(SB_URL+'/rest/v1/cedano_state',{method:'POST',
   headers:{apikey:key,Authorization:'Bearer '+key,'Content-Type':'application/json',Prefer:'resolution=merge-duplicates'},
   body:JSON.stringify({id:'cedano-fx',data:{items:clean},updated_at:new Date().toISOString()})})
@@ -193,6 +193,16 @@ document.getElementById('addBtn').onclick=function(){
  var it={name:name,cat:document.getElementById('fCat').value,g:document.getElementById('fColor').value};
  if(pendingFile){
    it.file=pendingFile.name;
+   var _key=localStorage.getItem('cedano-fx-key');
+   if(_key){
+     var path=Date.now()+'-'+pendingFile.name.replace(/[^A-Za-z0-9._-]/g,'_');
+     fetch(SB_URL+'/storage/v1/object/cedano-fx/'+path,{method:'POST',
+       headers:{apikey:_key,Authorization:'Bearer '+_key,'Content-Type':pendingFile.type||'application/octet-stream'},
+       body:pendingFile})
+     .then(function(r){if(r.ok){it.url=SB_URL+'/storage/v1/object/public/cedano-fx/'+path;save();
+       toast('Archivo guardado en la nube ✓')}else toast('No se pudo guardar el archivo ('+r.status+')')})
+     .catch(function(){toast('No se pudo guardar el archivo')});
+   }
    if(pendingFile.type.indexOf('image/')===0||pendingFile.type.indexOf('video/')===0){
      var reader=new FileReader();
      reader.onload=function(){it.preview=reader.result;items.unshift(it);save();render();
@@ -204,7 +214,7 @@ document.getElementById('addBtn').onclick=function(){
  document.getElementById('fileInfo').textContent='';pendingFile=null;
 };
 document.getElementById('exportBtn').onclick=function(){
- var clean=items.map(function(it){return{cat:it.cat,name:it.name,g:it.g,file:it.file||''}});
+ var clean=items.map(function(it){return{cat:it.cat,name:it.name,g:it.g,file:it.file||'',url:it.url||''}});
  var a=document.createElement('a');
  a.href=URL.createObjectURL(new Blob([JSON.stringify(clean,null,1)],{type:'application/json'}));
  a.download='resources.json';a.click();toast('resources.json exportado')};
