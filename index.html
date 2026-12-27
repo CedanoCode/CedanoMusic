@@ -131,6 +131,7 @@ const audio = $('audio');
 let tracks = [], publicTracks = [], localTracks = [], index = -1, shuffle = false, repeat = false, showFav = false;
 let favs = new Set(JSON.parse(localStorage.getItem('cedano-favs') || '[]'));
 let downloaded = new Map();
+let downloadedTracks = [];
 const GENRES = ['Dembow','Reguetón','Bachata','Salsa','Merengue','Afrobeat','Pop','Electrónica','Instrumental','Sin género'];
 function guessGenre(t) {
   const x = (t.title + ' ' + (t.artist||'')).toLowerCase();
@@ -171,7 +172,9 @@ async function idb(mode, fn) {
 async function loadLocal() {
   try {
     const all = await idb('readonly', st => st.getAll()) || [];
-    downloaded = new Map(all.filter(t => String(t.id).startsWith('dl-')).map(t => [String(t.id).slice(3), URL.createObjectURL(t.blob)]));
+    const dls = all.filter(t => String(t.id).startsWith('dl-'));
+    downloaded = new Map(dls.map(t => [t.url || String(t.id).slice(3), URL.createObjectURL(t.blob)]));
+    downloadedTracks = dls.map(t => ({ title: t.title, artist: t.artist || 'Cedano Music', genre: t.genre, url: t.url || String(t.id).slice(3) }));
     localTracks = all.filter(t => !String(t.id).startsWith('dl-')).map(t => ({ title: t.title, artist: 'Mi biblioteca', url: URL.createObjectURL(t.blob), localId: t.id }));
   } catch { localTracks = []; }
 }
@@ -197,7 +200,9 @@ async function load() {
     }
   } catch {}
   await loadLocal();
-  tracks = [...localTracks, ...publicTracks].map(t => { t = parseArtist(t); t.genre = t.genre || guessGenre(t); return t; });
+  const seenUrls = new Set([...localTracks, ...publicTracks].map(t => t.url));
+  tracks = [...localTracks, ...publicTracks, ...downloadedTracks.filter(t => !seenUrls.has(t.url))]
+    .map(t => { t = parseArtist(t); t.genre = t.genre || guessGenre(t); return t; });
   buildFilters();
   render();
 }
@@ -219,7 +224,9 @@ $('fileInput').onchange = async e => {
   }
   e.target.value = '';
   await loadLocal();
-  tracks = [...localTracks, ...publicTracks].map(t => { t = parseArtist(t); t.genre = t.genre || guessGenre(t); return t; });
+  const seenUrls = new Set([...localTracks, ...publicTracks].map(t => t.url));
+  tracks = [...localTracks, ...publicTracks, ...downloadedTracks.filter(t => !seenUrls.has(t.url))]
+    .map(t => { t = parseArtist(t); t.genre = t.genre || guessGenre(t); return t; });
   buildFilters();
   render();
 };
@@ -266,7 +273,7 @@ function render() {
       el.textContent = '…';
       try {
         const blob = await (await fetch(t.url)).blob();
-        await idb('readwrite', st => st.put({ id: 'dl-' + t.url, title: t.title, blob }));
+        await idb('readwrite', st => st.put({ id: 'dl-' + t.url, title: t.title, artist: t.artist, genre: t.genre, url: t.url, blob }));
         downloaded.set(t.url, URL.createObjectURL(blob));
         render();
       } catch { render(); alert('No se pudo descargar. Revisa tu conexión.'); }
