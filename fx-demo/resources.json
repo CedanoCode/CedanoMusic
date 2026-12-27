@@ -1,0 +1,12 @@
+[
+ {"cat":"transitions","name":"Swipe","g":"linear-gradient(135deg,#00c2ff,#7c5cff)"},
+ {"cat":"transitions","name":"Film Burn","g":"linear-gradient(135deg,#ff9a3d,#ff3d68)"},
+ {"cat":"transitions","name":"Glitch","g":"linear-gradient(135deg,#00e87a,#0057ff)"},
+ {"cat":"texts","name":"Hook - Top 10","g":"linear-gradient(135deg,#23233a,#7c5cff)"},
+ {"cat":"texts","name":"Slide - Fashion","g":"linear-gradient(135deg,#ff2e63,#7c5cff)"},
+ {"cat":"texts","name":"Vlog - Intro","g":"linear-gradient(135deg,#0f766e,#164e63)"},
+ {"cat":"overlays","name":"VHS","g":"linear-gradient(135deg,#111,#444)"},
+ {"cat":"overlays","name":"Particles","g":"linear-gradient(135deg,#1e1b4b,#7c3aed)"},
+ {"cat":"audio","name":"Whoosh pack","g":"linear-gradient(135deg,#059669,#065f46)"},
+ {"cat":"plugins","name":"Effects","g":"linear-gradient(135deg,#2563eb,#1e3a8a)"}
+]

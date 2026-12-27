@@ -153,4 +153,7 @@ document.getElementById('addBtn').onclick=function(){
  save();render();document.getElementById('fName').value='';
  toast('«'+name+'» publicado en el panel de Premiere')};
 render();
+fetch('resources.json?ts='+Date.now()).then(function(r){return r.json()}).then(function(web){
+  if(Array.isArray(web)&&web.length){items=web;save();render();}
+}).catch(function(){});
 </script></body></html>
