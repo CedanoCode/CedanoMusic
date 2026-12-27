@@ -178,33 +178,36 @@ async function loadLocal() {
     localTracks = all.filter(t => !String(t.id).startsWith('dl-')).map(t => ({ title: t.title, artist: 'Mi biblioteca', url: URL.createObjectURL(t.blob), localId: t.id }));
   } catch { localTracks = []; }
 }
+function mergeTracks() {
+  const seenUrls = new Set([...localTracks, ...publicTracks].map(t => t.url));
+  tracks = [...localTracks, ...publicTracks, ...downloadedTracks.filter(t => !seenUrls.has(t.url))]
+    .map(t => { t = parseArtist(t); t.genre = t.genre || guessGenre(t); return t; });
+  buildFilters();
+  render();
+}
 async function load() {
+  // 1) Al instante: canciones guardadas en el celular + última lista conocida.
+  try { publicTracks = JSON.parse(localStorage.getItem('cedano-songs-cache') || '[]'); } catch { publicTracks = []; }
+  await loadLocal();
+  mergeTracks();
+  // 2) En segundo plano: lista fresca de GitHub, sin bloquear la pantalla.
   try {
-    const r = await fetch('songs.json', { cache: 'no-cache' });
-    publicTracks = await r.json();
-  } catch { publicTracks = []; }
-  // Canciones subidas a la carpeta songs del repositorio: aparecen en todos los dispositivos.
-  try {
-    const r = await fetch('https://api.github.com/repos/CedanoCode/CedanoMusic/contents/songs', { cache: 'no-cache' });
+    const ctl = new AbortController();
+    setTimeout(() => ctl.abort(), 8000);
+    const r = await fetch('https://api.github.com/repos/CedanoCode/CedanoMusic/contents/songs', { cache: 'no-cache', signal: ctl.signal });
     if (r.ok) {
       const files = await r.json();
-      const fromRepo = files
+      publicTracks = files
         .filter(f => /\.(mp3|m4a|wav|ogg)$/i.test(f.name))
         .map(f => ({
           title: f.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' '),
           artist: 'Cedano Music',
           url: 'songs/' + encodeURIComponent(f.name)
         }));
-      const seen = new Set(publicTracks.map(t => t.url));
-      publicTracks = [...publicTracks, ...fromRepo.filter(t => !seen.has(t.url))];
+      localStorage.setItem('cedano-songs-cache', JSON.stringify(publicTracks));
+      mergeTracks();
     }
   } catch {}
-  await loadLocal();
-  const seenUrls = new Set([...localTracks, ...publicTracks].map(t => t.url));
-  tracks = [...localTracks, ...publicTracks, ...downloadedTracks.filter(t => !seenUrls.has(t.url))]
-    .map(t => { t = parseArtist(t); t.genre = t.genre || guessGenre(t); return t; });
-  buildFilters();
-  render();
 }
 function buildFilters() {
   const artists = [...new Set(tracks.map(t => t.artist || 'Artista desconocido'))].sort();
@@ -224,11 +227,7 @@ $('fileInput').onchange = async e => {
   }
   e.target.value = '';
   await loadLocal();
-  const seenUrls = new Set([...localTracks, ...publicTracks].map(t => t.url));
-  tracks = [...localTracks, ...publicTracks, ...downloadedTracks.filter(t => !seenUrls.has(t.url))]
-    .map(t => { t = parseArtist(t); t.genre = t.genre || guessGenre(t); return t; });
-  buildFilters();
-  render();
+  mergeTracks();
 };
 
 function visible() {
