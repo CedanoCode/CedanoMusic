@@ -168,6 +168,11 @@
   <button class="rowbtn" id="dlAllBtn2">Descargar todas las canciones</button>
   <button class="rowbtn" id="clearDlBtn">Borrar descargas sin internet</button>
   <button class="rowbtn" id="updateBtn2">⟳ Actualizar app</button>
+  <p class="sub" style="margin-top:16px">Base de datos compartida (PWA + iPhone)</p>
+  <input id="sbUrl" placeholder="URL de Supabase" style="width:100%;padding:13px 15px;border-radius:16px;border:1px solid var(--stroke);background:rgba(255,255,255,.09);color:var(--text);font-size:15px;margin-top:8px;outline:none">
+  <input id="sbKey" placeholder="Clave anon de Supabase" style="width:100%;padding:13px 15px;border-radius:16px;border:1px solid var(--stroke);background:rgba(255,255,255,.09);color:var(--text);font-size:15px;margin-top:8px;outline:none">
+  <button class="rowbtn" id="sbSave">Conectar y sincronizar</button>
+  <p class="sub" id="sbStatus" style="margin-top:8px"></p>
   </div>
 </section>
 
@@ -706,6 +711,42 @@ mergeTracks();
 $('player').addEventListener('click', e => {
   if ($('player').classList.contains('mini') && !e.target.closest('#playBtn,#minBtn')) togglePlayer();
 });
+
+
+// ---- Base de datos compartida (Supabase) ----
+const sbCfg = () => JSON.parse(localStorage.getItem('cedano-supabase') || 'null');
+async function sbSync(push) {
+  const cfg = sbCfg(); if (!cfg) return;
+  const headers = { apikey: cfg.key, Authorization: 'Bearer ' + cfg.key, 'Content-Type': 'application/json' };
+  try {
+    if (push) {
+      await fetch(cfg.url + '/rest/v1/cedano_state', { method: 'POST', headers: { ...headers, Prefer: 'resolution=merge-duplicates' },
+        body: JSON.stringify({ id: 'cristian', data: { favs: [...favs], playlists, videos: ytSaved }, updated_at: new Date().toISOString() }) });
+    } else {
+      const r = await fetch(cfg.url + '/rest/v1/cedano_state?id=eq.cristian&select=data', { headers });
+      const rows = await r.json();
+      if (rows[0] && rows[0].data) {
+        const d = rows[0].data;
+        if (Array.isArray(d.favs)) { favs = new Set(d.favs); localStorage.setItem('cedano-favs', JSON.stringify(d.favs)); }
+        if (Array.isArray(d.playlists)) { playlists = d.playlists; savePlaylists(); }
+        if (Array.isArray(d.videos)) { ytSaved = d.videos; localStorage.setItem('cedano-videos', JSON.stringify(d.videos)); renderYtSaved(); }
+        render();
+      }
+    }
+    const st = $('sbStatus'); if (st) st.textContent = 'Sincronizado ✓';
+  } catch { const st = $('sbStatus'); if (st) st.textContent = 'No se pudo sincronizar. Revisa la URL y la clave.'; }
+}
+(function initSb() {
+  const cfg = sbCfg();
+  if (cfg) { $('sbUrl').value = cfg.url; $('sbKey').value = cfg.key; sbSync(false); }
+  $('sbSave').onclick = async () => {
+    const url = $('sbUrl').value.trim().replace(/\/$/, ''), key = $('sbKey').value.trim();
+    if (!url || !key) { alert('Pega la URL y la clave de Supabase'); return; }
+    localStorage.setItem('cedano-supabase', JSON.stringify({ url, key }));
+    await sbSync(true); await sbSync(false);
+  };
+  setInterval(() => sbSync(true), 60000);
+})();
 
 makeWave('Cedano Music');
 load().then(drawWave);
