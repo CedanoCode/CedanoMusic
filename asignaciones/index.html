@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="es"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mis Asignaciones</title>
+<meta name="theme-color" content="#0b1020">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Asignaciones">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{--text:#fff;--muted:rgba(255,255,255,.65);--accent:#5ea8ff;--stroke:rgba(255,255,255,.22)}
+body{color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display",Roboto,sans-serif;min-height:100dvh;padding:0 16px 120px;
+background:radial-gradient(560px 420px at 90% -5%,rgba(94,168,255,.4),transparent 60%),radial-gradient(520px 420px at -10% 30%,rgba(150,90,255,.32),transparent 60%),linear-gradient(180deg,#0b1020,#000 60%);background-attachment:fixed}
+header{padding:calc(24px + env(safe-area-inset-top)) 4px 8px}
+h1{font-size:32px;font-weight:800;letter-spacing:-.7px}h1 span{color:var(--accent)}
+.sub{color:var(--muted);font-size:14px;margin-top:4px;line-height:1.5}
+.glass{background:rgba(255,255,255,.09);border:1px solid var(--stroke);border-radius:24px;padding:16px;margin-top:14px;
+backdrop-filter:blur(22px) saturate(180%);-webkit-backdrop-filter:blur(22px) saturate(180%);box-shadow:inset 0 1px 0 rgba(255,255,255,.32),0 12px 32px rgba(0,0,0,.35)}
+h2{font-size:18px;margin-bottom:8px}
+.btn{width:100%;padding:15px;border-radius:999px;border:1px solid var(--stroke);background:var(--accent);color:#04101f;
+font-size:16px;font-weight:750;cursor:pointer;margin-top:10px}
+.btn.ghost{background:rgba(255,255,255,.1);color:var(--text)}
+input,select{width:100%;padding:13px 15px;border-radius:16px;border:1px solid var(--stroke);background:rgba(255,255,255,.09);
+color:var(--text);font-size:16px;margin-top:8px;outline:none;color-scheme:dark}
+label{font-size:13px;color:var(--muted);display:block;margin-top:12px}
+.item{display:flex;gap:14px;align-items:center;padding:14px;border-radius:20px;margin-top:10px;
+background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12)}
+.date{flex:none;width:58px;text-align:center;border-radius:16px;padding:8px 0;background:rgba(94,168,255,.2);border:1px solid rgba(94,168,255,.45)}
+.date b{font-size:22px;display:block}.date span{font-size:11px;color:var(--muted);text-transform:uppercase}
+.meta{flex:1;min-width:0}.title{font-weight:700}.small{color:var(--muted);font-size:13px;margin-top:2px;line-height:1.45}
+.del{background:none;border:0;color:var(--muted);font-size:18px;cursor:pointer;padding:8px}
+.empty{text-align:center;color:var(--muted);padding:34px 10px;line-height:1.6}
+#found{white-space:pre-wrap;font-size:13.5px;line-height:1.55;color:var(--muted);max-height:220px;overflow:auto;margin-top:10px}
+</style></head><body>
+<header><h1>Mis <span>Asignaciones</span></h1>
+<p class="sub">Vida y Ministerio · carga el PDF del programa, encuentra tus asignaciones, crea tu horario y añádelo al calendario con aviso.</p></header>
+
+<div class="glass"><h2>1 · Cargar programa en PDF</h2>
+<p class="sub">El PDF se lee solo en tu celular, no se sube a ningún sitio.</p>
+<input id="name" placeholder="Tu nombre tal como aparece en el PDF" value="Cristian Cedano">
+<button class="btn" id="pdfBtn">Cargar PDF del programa</button>
+<input type="file" id="pdfInput" accept="application/pdf" hidden>
+<div id="found"></div></div>
+
+<div class="glass"><h2>2 · Añadir asignación</h2>
+<label>Fecha</label><input type="date" id="fDate">
+<label>Hora de la reunión</label><input type="time" id="fTime" value="19:30">
+<label>Asignación</label>
+<select id="fType"><option>Lectura de la Biblia</option><option>Empiece conversaciones</option>
+<option>Haga revisitas</option><option>Haga discípulos</option><option>Explique sus creencias</option>
+<option>Discurso</option><option>Presidente</option><option>Oración</option><option>Otra asignación</option></select>
+<label>Detalle (lección, tema, ayudante…)</label><input id="fDetail" placeholder="Ej.: Lección 5, con…">
+<label>Avisarme antes</label>
+<select id="fRemind"><option value="1440">1 día antes</option><option value="4320">3 días antes</option>
+<option value="10080">1 semana antes</option><option value="120">2 horas antes</option></select>
+<button class="btn" id="addBtn">Guardar asignación</button></div>
+
+<div class="glass"><h2>3 · Mi horario</h2><div id="list"></div>
+<button class="btn" id="icsBtn">Añadir al calendario</button>
+<button class="btn ghost" id="notifBtn">Activar avisos en la app</button>
+<p class="sub" style="margin-top:10px">El calendario de tu iPhone te avisará según lo que elegiste en cada asignación.</p></div>
+
+<script>
+const $=id=>document.getElementById(id);
+let items=JSON.parse(localStorage.getItem('asignaciones')||'[]');
+const save=()=>localStorage.setItem('asignaciones',JSON.stringify(items));
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function render(){
+  items.sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
+  $('list').innerHTML=items.length?items.map((it,i)=>{
+    const d=new Date(it.date+'T'+it.time);
+    return `<div class="item"><div class="date"><b>${d.getDate()}</b><span>${d.toLocaleDateString('es',{month:'short'})}</span></div>
+    <div class="meta"><div class="title">${esc(it.type)}</div>
+    <div class="small">${d.toLocaleDateString('es',{weekday:'long',day:'numeric',month:'long'})} · ${it.time}${it.detail?' · '+esc(it.detail):''}</div></div>
+    <button class="del" data-del="${i}">✕</button></div>`}).join('')
+    :'<div class="empty">Todavía no tienes asignaciones guardadas.</div>';
+  document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{items.splice(+b.dataset.del,1);save();render()});
+}
+$('addBtn').onclick=()=>{
+  if(!$('fDate').value){alert('Elige la fecha');return}
+  items.push({date:$('fDate').value,time:$('fTime').value||'19:30',type:$('fType').value,
+    detail:$('fDetail').value.trim(),remind:+$('fRemind').value});
+  save();render();$('fDetail').value='';
+  alert('Asignación guardada');
+};
+$('pdfBtn').onclick=()=>$('pdfInput').click();
+$('pdfInput').onchange=async e=>{
+  const file=e.target.files[0];if(!file)return;
+  $('found').textContent='Leyendo el PDF…';
+  try{
+    pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    const pdf=await pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise;
+    let text='';
+    for(let p=1;p<=pdf.numPages;p++){
+      const page=await pdf.getPage(p);
+      const tc=await page.getTextContent();
+      text+=tc.items.map(i=>i.str).join(' ')+'\n';
+    }
+    const name=$('name').value.trim().toLowerCase();
+    const lines=text.split(/(?<=[.!?])\s+|\n/).map(s=>s.trim()).filter(Boolean);
+    const hits=lines.filter(l=>l.toLowerCase().includes(name)||
+      name.split(' ').every(w=>w.length>2&&l.toLowerCase().includes(w)));
+    $('found').textContent=hits.length
+      ?'Esto encontré con tu nombre:\n\n'+hits.join('\n\n')+'\n\nAñade cada asignación abajo con su fecha.'
+      :'No encontré tu nombre en este PDF. Revisa que esté escrito igual que en el programa.';
+  }catch(err){$('found').textContent='No pude leer ese PDF. Prueba con otro archivo.'}
+  e.target.value='';
+};
+$('icsBtn').onclick=()=>{
+  if(!items.length){alert('Primero guarda una asignación');return}
+  const stamp=d=>d.toISOString().replace(/[-:]/g,'').split('.')[0]+'Z';
+  const escI=s=>String(s).replace(/([,;\\])/g,'\\$1').replace(/\n/g,'\\n');
+  let ics='BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Cedano//Asignaciones//ES\r\n';
+  items.forEach((it,i)=>{
+    const start=new Date(it.date+'T'+it.time),end=new Date(start.getTime()+105*60000);
+    ics+='BEGIN:VEVENT\r\nUID:asignacion-'+i+'-'+it.date+'@cedano\r\nDTSTAMP:'+stamp(new Date())+
+    '\r\nDTSTART:'+stamp(start)+'\r\nDTEND:'+stamp(end)+
+    '\r\nSUMMARY:'+escI('Asignación: '+it.type)+
+    '\r\nDESCRIPTION:'+escI((it.detail||'')+' · Reunión Vida y Ministerio')+
+    '\r\nBEGIN:VALARM\r\nTRIGGER:-PT'+it.remind+'M\r\nACTION:DISPLAY\r\nDESCRIPTION:Asignación próxima\r\nEND:VALARM\r\nEND:VEVENT\r\n';
+  });
+  ics+='END:VCALENDAR';
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([ics],{type:'text/calendar'}));
+  a.download='mis-asignaciones.ics';a.click();
+};
+$('notifBtn').onclick=async()=>{
+  if(!('Notification' in window)){alert('Tu navegador no admite avisos aquí; usa el calendario.');return}
+  const p=await Notification.requestPermission();
+  alert(p==='granted'?'Avisos activados. Te avisaré al abrir la app si tienes una asignación cerca.':'Avisos no activados.');
+  checkSoon();
+};
+function checkSoon(){
+  if(!('Notification' in window)||Notification.permission!=='granted')return;
+  const now=Date.now();
+  items.forEach(it=>{
+    const when=new Date(it.date+'T'+it.time).getTime();
+    if(when>now&&when-now<=it.remind*60000)
+      new Notification('Asignación próxima',{body:it.type+' · '+it.date+' '+it.time});
+  });
+}
+render();checkSoon();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script></body></html>
