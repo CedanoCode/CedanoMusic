@@ -54,6 +54,7 @@
 <header>
   <h1>Cedano <span>Music</span></h1>
   <p class="sub">Tu música, donde quieras</p>
+  <button class="chip" id="updateBtn" style="margin-top:12px;background:var(--accent);color:#000">⟳ Actualizar app</button>
 </header>
 <div class="install" id="installTip" hidden>
   <b>Instálala en tu iPhone:</b> abre esta página en Safari, toca <b>Compartir</b> y luego <b>Añadir a pantalla de inicio</b>.
@@ -243,7 +244,27 @@ if ('mediaSession' in navigator) {
 const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
 if (!standalone && /iPhone|iPad/.test(navigator.userAgent)) $('installTip').hidden = false;
 
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').then(reg => reg.update()).catch(() => {});
+  let reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!reloaded) { reloaded = true; location.reload(); }
+  });
+}
+$('updateBtn').onclick = async () => {
+  $('updateBtn').textContent = 'Actualizando…';
+  try {
+    if ('caches' in window) {
+      const keys = await caches.keys();
+      await Promise.all(keys.map(k => caches.delete(k)));
+    }
+    if ('serviceWorker' in navigator) {
+      const regs = await navigator.serviceWorker.getRegistrations();
+      await Promise.all(regs.map(r => r.unregister()));
+    }
+  } catch {}
+  location.replace(location.pathname + '?v=' + Date.now());
+};
 load();
 </script>
 </body>
