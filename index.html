@@ -751,5 +751,31 @@ async function sbSync(push) {
 makeWave('Cedano Music');
 load().then(drawWave);
 </script>
+<script>
+// Sincronización independiente: funciona aunque el resto falle
+document.addEventListener('DOMContentLoaded', function(){
+  var urlEl=document.getElementById('sbUrl'), keyEl=document.getElementById('sbKey'),
+      btn=document.getElementById('sbSave'), st=document.getElementById('sbStatus');
+  if(!btn) return;
+  try{ var cfg=JSON.parse(localStorage.getItem('cedano-supabase')||'null');
+    if(cfg){ urlEl.value=cfg.url||''; keyEl.value=cfg.key||''; } }catch(e){}
+  if(!urlEl.value) urlEl.value='https://gqkdpibiftdlclcwmrrn.supabase.co';
+  btn.addEventListener('click', async function(){
+    var url=urlEl.value.trim().replace(/\/$/,''), key=keyEl.value.trim();
+    if(!url||!key){ st.textContent='Pega la URL y la clave.'; return; }
+    localStorage.setItem('cedano-supabase', JSON.stringify({url:url,key:key}));
+    st.textContent='Conectando…';
+    var data={ favs: JSON.parse(localStorage.getItem('cedano-favs')||'[]'),
+      playlists: JSON.parse(localStorage.getItem('cedano-playlists')||'[]'),
+      videos: JSON.parse(localStorage.getItem('cedano-videos')||'[]') };
+    try{
+      var r=await fetch(url+'/rest/v1/cedano_state', {method:'POST',
+        headers:{apikey:key, Authorization:'Bearer '+key, 'Content-Type':'application/json', Prefer:'resolution=merge-duplicates'},
+        body: JSON.stringify({id:'cristian', data:data, updated_at:new Date().toISOString()})});
+      st.textContent = r.ok ? 'Sincronizado ✓' : 'Error '+r.status+': revisa la clave.';
+    }catch(e){ st.textContent='Sin conexión con la base de datos.'; }
+  });
+});
+</script>
 </body>
 </html>
