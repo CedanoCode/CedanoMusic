@@ -1,4 +1,4 @@
-const CACHE = 'cedano-music-v4';
+const CACHE = 'cedano-music-v5';
 const ASSETS = ['./', 'index.html', 'manifest.webmanifest', 'icon.svg'];
 
 self.addEventListener('install', e => {
@@ -15,6 +15,8 @@ self.addEventListener('activate', e => {
 
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
+  // El audio va directo a la red: interceptarlo rompe la reproducción y el avance.
+  if (/\.(mp3|m4a|wav|ogg)$/i.test(url.pathname)) return;
   // La lista de canciones siempre fresca; las canciones se reproducen en línea.
   if (url.pathname.endsWith('songs.json')) {
     e.respondWith(fetch(e.request).catch(() => caches.match(e.request)));
