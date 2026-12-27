@@ -200,6 +200,21 @@
 <audio id="audio" preload="metadata"></audio>
 
 <script>
+function togglePlayer(){
+  var pl=document.getElementById('player');
+  var mini=pl.classList.toggle('mini');
+  document.body.classList.toggle('mini',mini);
+  var lb=document.getElementById('minLabel');
+  if(lb)lb.textContent=mini?'Expandir':'Minimizar';
+  if(!mini&&window.drawWave)drawWave();
+}
+document.addEventListener('DOMContentLoaded',function(){
+  document.body.classList.add('mini');
+  var b=document.getElementById('minBtn');
+  if(b)b.addEventListener('click',function(e){e.stopPropagation();togglePlayer();});
+});
+</script>
+<script>
 const $ = id => document.getElementById(id);
 const audio = $('audio');
 const BUILTIN_SONGS = [
@@ -688,15 +703,8 @@ renderYtSaved();
 mergeTracks();
 
 // ---- Minimizar reproductor ----
-document.body.classList.add('mini');
-$('minBtn').onclick = () => {
-  const mini = $('player').classList.toggle('mini');
-  document.body.classList.toggle('mini', mini);
-  $('minLabel').textContent = mini ? 'Expandir' : 'Minimizar';
-  if (!mini) drawWave();
-};
 $('player').addEventListener('click', e => {
-  if ($('player').classList.contains('mini') && !e.target.closest('#playBtn,#minBtn')) $('minBtn').click();
+  if ($('player').classList.contains('mini') && !e.target.closest('#playBtn,#minBtn')) togglePlayer();
 });
 
 makeWave('Cedano Music');
